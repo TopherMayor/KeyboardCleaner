@@ -19,6 +19,7 @@ SOURCES=(
   "$ROOT/Sources/KeyboardCleaner/KeyboardBlocker.swift"
   "$ROOT/Sources/KeyboardCleaner/LaunchAtLogin.swift"
   "$ROOT/Sources/KeyboardCleaner/AppSettings.swift"
+  "$ROOT/Sources/KeyboardCleaner/DesignSystem.swift"
   "$ROOT/Sources/KeyboardCleaner/AppState.swift"
   "$ROOT/Sources/KeyboardCleaner/Feedback.swift"
   "$ROOT/Sources/KeyboardCleaner/GlobalHotKey.swift"

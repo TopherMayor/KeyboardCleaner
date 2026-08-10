@@ -6,41 +6,37 @@ struct SettingsView: View {
     @Bindable var state: AppState
     var onBack: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var isRecordingShortcut = false
-    @State private var isRecordingBoss = false
+    @State private var recording: Recorder?
     @State private var recorderMonitor: Any?
     @State private var shortcutError: String?
     @State private var bossError: String?
 
-    private var ink: Color {
-        colorScheme == .dark ? Color(hex: 0xE8EEF0) : SettingsTheme.ink
-    }
+    private enum Recorder { case emergency, boss }
 
     private var settings: AppSettings { state.settings }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-                .padding(.horizontal, 18)
-                .padding(.top, 16)
-                .padding(.bottom, 14)
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
 
-            Divider().opacity(0.35)
+            Divider().overlay(Palette.separator)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     launchSection
                     lockExperienceSection
                     bossSection
                     emergencySection
                     accessibilitySection
                 }
-                .padding(18)
+                .padding(Metrics.gutter)
             }
         }
-        .frame(width: 320)
-        .background(SettingsAtmosphere())
+        .frame(width: Metrics.panelWidth)
+        .background(PanelBackground())
         .onAppear {
             state.settings.refreshLaunchAtLoginStatus()
             state.refreshTrust()
@@ -53,51 +49,45 @@ struct SettingsView: View {
         HStack(spacing: 10) {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(ink.opacity(0.55))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(ink.opacity(0.06)))
+                    .background(Circle().fill(Palette.card))
+                    .overlay(Circle().strokeBorder(Palette.separator, lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Back")
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text("Settings")
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ink)
-                Text("Launch & shortcuts")
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.45))
+                    .font(Typo.title)
+                    .foregroundStyle(Palette.ink)
+                Text("Modes, shortcuts & startup")
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.inkSecondary)
             }
 
             Spacer()
         }
     }
 
-    // MARK: - Launch
+    // MARK: - General
 
     private var launchSection: some View {
-        settingsCard(title: "General", icon: "power") {
-            Toggle(isOn: Binding(
-                get: { settings.launchAtLogin },
-                set: { settings.launchAtLogin = $0 }
-            )) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Launch at login")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ink)
-                    Text("Start KeyboardCleaner when you log in")
-                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
-                        .foregroundStyle(ink.opacity(0.45))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(SettingsTheme.accent)
+        SectionCard(title: "General", icon: "power") {
+            SettingToggle(
+                title: "Launch at login",
+                subtitle: "Start KeyboardCleaner when you log in",
+                isOn: Binding(
+                    get: { settings.launchAtLogin },
+                    set: { settings.launchAtLogin = $0 }
+                )
+            )
 
             if let error = settings.launchAtLoginError {
                 Text(error)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(SettingsTheme.warn)
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -106,70 +96,56 @@ struct SettingsView: View {
     // MARK: - While locked
 
     private var lockExperienceSection: some View {
-        settingsCard(title: "While locked", icon: "sparkles") {
-            settingsToggle(
-                "Full-screen overlay",
-                "Dim the screen and show a clear “locked” badge",
+        SectionCard(title: "While locked", icon: "sparkles") {
+            SettingToggle(
+                title: "Full-screen overlay",
+                subtitle: "Dim the screen and show a clear “locked” badge",
                 isOn: Binding(
                     get: { settings.showLockOverlay },
                     set: { settings.showLockOverlay = $0 }
                 )
             )
 
-            Divider().opacity(0.3)
+            Divider().overlay(Palette.separator)
 
-            settingsToggle(
-                "Sound & haptics",
-                "Play a cue when you lock or unlock",
+            SettingToggle(
+                title: "Sound & haptics",
+                subtitle: "Play a cue when you lock or unlock",
                 isOn: Binding(
                     get: { settings.feedbackEnabled },
                     set: { settings.feedbackEnabled = $0 }
                 )
             )
+
+            Divider().overlay(Palette.separator)
+
+            SettingToggle(
+                title: "Also lock trackpad",
+                subtitle: "In Cleaning mode, block the pointer as well",
+                isOn: Binding(
+                    get: { settings.lockTrackpadWhileCleaning },
+                    set: { settings.lockTrackpadWhileCleaning = $0 }
+                ),
+                tint: LockMode.cleaning.tint
+            )
         }
     }
 
-    private func settingsToggle(_ title: String, _ subtitle: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ink)
-                Text(subtitle)
-                    .font(.system(size: 11.5, weight: .regular, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.45))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .toggleStyle(.switch)
-        .tint(SettingsTheme.accent)
-    }
-
-    // MARK: - Emergency
+    // MARK: - Boss key
 
     private var bossSection: some View {
-        settingsCard(title: "Panic hide (boss key)", icon: "eye.slash") {
-            Toggle(isOn: Binding(
-                get: { settings.bossKeyEnabled },
-                set: { settings.bossKeyEnabled = $0 }
-            )) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Enable boss key")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ink)
-                    Text("Instantly blur or hide every screen — press again or Esc to reveal")
-                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
-                        .foregroundStyle(ink.opacity(0.45))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(SettingsTheme.accent)
+        SectionCard(title: "Panic hide", icon: "eye.slash") {
+            SettingToggle(
+                title: "Boss key",
+                subtitle: "Hide every screen instantly — press again or Esc to reveal",
+                isOn: Binding(
+                    get: { settings.bossKeyEnabled },
+                    set: { settings.bossKeyEnabled = $0 }
+                )
+            )
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Hidden screen")
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.45))
+                fieldLabel("Hidden screen")
 
                 Picker("", selection: Binding(
                     get: { settings.bossScreenStyle },
@@ -184,51 +160,25 @@ struct SettingsView: View {
                 .disabled(!settings.bossKeyEnabled)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Shortcut")
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.45))
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Shortcut")
 
-                Button {
-                    if isRecordingBoss { stopRecording() } else { startRecordingBoss() }
-                } label: {
-                    HStack {
-                        Text(isRecordingBoss ? "Press new shortcut…" : settings.bossKeyShortcut.spacedDisplayString)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(isRecordingBoss ? SettingsTheme.accent : ink)
-                            .contentTransition(.opacity)
-
-                        Spacer()
-
-                        Image(systemName: isRecordingBoss ? "record.circle" : "pencil")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(isRecordingBoss ? SettingsTheme.lock : ink.opacity(0.35))
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ink.opacity(isRecordingBoss ? 0.08 : 0.05))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(
-                                isRecordingBoss ? SettingsTheme.accent.opacity(0.55) : ink.opacity(0.08),
-                                lineWidth: 1
-                            )
-                    )
+                shortcutField(
+                    chord: settings.bossKeyShortcut,
+                    isRecording: recording == .boss,
+                    enabled: settings.bossKeyEnabled
+                ) {
+                    if recording == .boss { stopRecording() } else { startRecording(.boss) }
                 }
-                .buttonStyle(.plain)
-                .disabled(!settings.bossKeyEnabled)
 
-                Text("Works anywhere, even when the app is in the background.")
-                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.4))
+                Text("Works anywhere, even in the background.")
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.inkTertiary)
 
                 if let bossError {
                     Text(bossError)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(SettingsTheme.danger)
+                        .font(Typo.footnote)
+                        .foregroundStyle(Palette.danger)
                 }
 
                 Button("Reset to default") {
@@ -236,82 +186,45 @@ struct SettingsView: View {
                     bossError = nil
                     stopRecording()
                 }
-                .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                .foregroundStyle(SettingsTheme.accent)
-                .buttonStyle(.plain)
+                .buttonStyle(LinkButtonStyle())
+                .foregroundStyle(Palette.accent)
             }
         }
     }
 
+    // MARK: - Emergency unlock
+
     private var emergencySection: some View {
-        settingsCard(title: "Emergency unlock", icon: "keyboard") {
-            Toggle(isOn: Binding(
-                get: { settings.emergencyUnlockEnabled },
-                set: { settings.emergencyUnlockEnabled = $0 }
-            )) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Enable shortcut")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ink)
-                    Text("Unlock instantly while the keyboard is locked")
-                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
-                        .foregroundStyle(ink.opacity(0.45))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(SettingsTheme.accent)
+        SectionCard(title: "Emergency unlock", icon: "keyboard") {
+            SettingToggle(
+                title: "Enable shortcut",
+                subtitle: "Unlock instantly while the keyboard is locked",
+                isOn: Binding(
+                    get: { settings.emergencyUnlockEnabled },
+                    set: { settings.emergencyUnlockEnabled = $0 }
+                )
+            )
             .disabled(state.isLocked)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Shortcut")
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.45))
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Shortcut")
 
-                Button {
-                    if isRecordingShortcut {
-                        stopRecording()
-                    } else {
-                        startRecording()
-                    }
-                } label: {
-                    HStack {
-                        Text(isRecordingShortcut ? "Press new shortcut…" : settings.emergencyShortcut.spacedDisplayString)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(isRecordingShortcut ? SettingsTheme.accent : ink)
-                            .contentTransition(.opacity)
-
-                        Spacer()
-
-                        Image(systemName: isRecordingShortcut ? "record.circle" : "pencil")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(isRecordingShortcut ? SettingsTheme.lock : ink.opacity(0.35))
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ink.opacity(isRecordingShortcut ? 0.08 : 0.05))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(
-                                isRecordingShortcut ? SettingsTheme.accent.opacity(0.55) : ink.opacity(0.08),
-                                lineWidth: 1
-                            )
-                    )
+                shortcutField(
+                    chord: settings.emergencyShortcut,
+                    isRecording: recording == .emergency,
+                    enabled: settings.emergencyUnlockEnabled && !state.isLocked
+                ) {
+                    if recording == .emergency { stopRecording() } else { startRecording(.emergency) }
                 }
-                .buttonStyle(.plain)
-                .disabled(!settings.emergencyUnlockEnabled || state.isLocked)
 
                 Text("Include at least one modifier (⌃ ⌥ ⇧ ⌘).")
-                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.4))
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.inkTertiary)
 
                 if let shortcutError {
                     Text(shortcutError)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(SettingsTheme.danger)
+                        .font(Typo.footnote)
+                        .foregroundStyle(Palette.danger)
                 }
 
                 Button("Reset to default") {
@@ -319,97 +232,90 @@ struct SettingsView: View {
                     shortcutError = nil
                     stopRecording()
                 }
-                .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                .foregroundStyle(SettingsTheme.accent)
-                .buttonStyle(.plain)
+                .buttonStyle(LinkButtonStyle())
+                .foregroundStyle(Palette.accent)
                 .disabled(state.isLocked)
             }
         }
     }
 
-    // MARK: - Accessibility
+    // MARK: - Permissions
 
     private var accessibilitySection: some View {
-        settingsCard(title: "Permissions", icon: "hand.raised.fill") {
+        SectionCard(title: "Permissions", icon: "hand.raised.fill") {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Accessibility")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ink)
+                        .font(Typo.bodyMedium)
+                        .foregroundStyle(Palette.ink)
                     Text(state.isTrusted ? "Granted" : "Required to lock the keyboard")
-                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
-                        .foregroundStyle(state.isTrusted ? SettingsTheme.accent : ink.opacity(0.45))
+                        .font(Typo.footnote)
+                        .foregroundStyle(state.isTrusted ? Palette.accent : Palette.inkSecondary)
                 }
 
                 Spacer()
 
-                Button("Open") {
-                    state.openAccessibilitySettings()
-                }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                Button("Open") { state.openAccessibilitySettings() }
+                    .font(Typo.caption)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
         }
     }
 
-    private func settingsCard<Content: View>(
-        title: String,
-        icon: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: icon)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .tracking(0.4)
-                .textCase(.uppercase)
-                .foregroundStyle(ink.opacity(0.4))
+    // MARK: - Pieces
 
-            content()
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(Typo.footnote)
+            .foregroundStyle(Palette.inkSecondary)
+    }
+
+    private func shortcutField(
+        chord: KeyChord,
+        isRecording: Bool,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(isRecording ? "Press new shortcut…" : chord.spacedDisplayString)
+                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(isRecording ? Palette.accent : Palette.ink)
+                    .contentTransition(.opacity)
+
+                Spacer()
+
+                Image(systemName: isRecording ? "record.circle" : "pencil")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(isRecording ? Palette.danger : Palette.inkSecondary)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
+                    .fill(Palette.fill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
+                    .strokeBorder(
+                        isRecording ? Palette.accent.opacity(0.6) : Palette.separator,
+                        lineWidth: isRecording ? 1.5 : 1
+                    )
+            )
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(ink.opacity(0.04))
-        )
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.5)
     }
 
     // MARK: - Recording
 
-    private func startRecording() {
+    private func startRecording(_ target: Recorder) {
         shortcutError = nil
-        isRecordingShortcut = true
-        isRecordingBoss = false
-        stopRecordingMonitorOnly()
-
-        recorderMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.keyCode == UInt16(kVK_Escape) {
-                DispatchQueue.main.async { stopRecording() }
-                return nil
-            }
-
-            guard let chord = KeyChord.from(event: event) else {
-                DispatchQueue.main.async {
-                    shortcutError = "Add a modifier key, then press a letter or number."
-                }
-                return nil
-            }
-
-            DispatchQueue.main.async {
-                settings.emergencyShortcut = chord
-                shortcutError = nil
-                stopRecording()
-            }
-            return nil
-        }
-    }
-
-    private func startRecordingBoss() {
         bossError = nil
-        isRecordingBoss = true
-        isRecordingShortcut = false
-        stopRecordingMonitorOnly()
+        recording = target
+        removeMonitor()
 
         recorderMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == UInt16(kVK_Escape) {
@@ -419,14 +325,24 @@ struct SettingsView: View {
 
             guard let chord = KeyChord.from(event: event) else {
                 DispatchQueue.main.async {
-                    bossError = "Add a modifier key, then press a letter or number."
+                    let message = "Add a modifier key, then press a letter or number."
+                    switch target {
+                    case .emergency: shortcutError = message
+                    case .boss: bossError = message
+                    }
                 }
                 return nil
             }
 
             DispatchQueue.main.async {
-                settings.bossKeyShortcut = chord
-                bossError = nil
+                switch target {
+                case .emergency:
+                    settings.emergencyShortcut = chord
+                    shortcutError = nil
+                case .boss:
+                    settings.bossKeyShortcut = chord
+                    bossError = nil
+                }
                 stopRecording()
             }
             return nil
@@ -434,50 +350,14 @@ struct SettingsView: View {
     }
 
     private func stopRecording() {
-        isRecordingShortcut = false
-        isRecordingBoss = false
-        stopRecordingMonitorOnly()
+        recording = nil
+        removeMonitor()
     }
 
-    private func stopRecordingMonitorOnly() {
+    private func removeMonitor() {
         if let recorderMonitor {
             NSEvent.removeMonitor(recorderMonitor)
             self.recorderMonitor = nil
         }
-    }
-}
-
-// MARK: - Local theme
-
-private enum SettingsTheme {
-    static let ink = Color(hex: 0x14242C)
-    static let accent = Color(hex: 0x1B8A78)
-    static let lock = Color(hex: 0xE07A3D)
-    static let warn = Color(hex: 0xC9892E)
-    static let danger = Color(hex: 0xC4473A)
-}
-
-private struct SettingsAtmosphere: View {
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        ZStack {
-            (scheme == .dark ? Color(hex: 0x1A2428) : Color(hex: 0xF3F7F6))
-            Circle()
-                .fill(SettingsTheme.accent.opacity(scheme == .dark ? 0.18 : 0.16))
-                .frame(width: 160, height: 160)
-                .blur(radius: 40)
-                .offset(x: -80, y: -60)
-        }
-        .ignoresSafeArea()
-    }
-}
-
-private extension Color {
-    init(hex: UInt32, opacity: Double = 1) {
-        let r = Double((hex >> 16) & 0xFF) / 255
-        let g = Double((hex >> 8) & 0xFF) / 255
-        let b = Double(hex & 0xFF) / 255
-        self.init(.sRGB, red: r, green: g, blue: b, opacity: opacity)
     }
 }
