@@ -1,6 +1,6 @@
 cask "kbcler" do
-  version "1.4.0"
-  sha256 "9cd7c04957d649a472a6fcccd9de2b39eb3f96f6067bf8e59a8f90352303bb2e"
+  version "1.5.0"
+  sha256 "5743813767f65b201a375dce94f51c85f36573c9b107eb34ceabd4e783e54ac1"
 
   url "https://github.com/enesyaks/KeyboardCleaner/releases/download/v#{version}/KeyboardCleaner-#{version}.zip"
   name "KeyboardCleaner"

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -12,6 +13,9 @@ final class AppState {
     var activePointerBlocked = false
     var isTrusted = AccessibilityManager.isTrusted
     var lockError: String?
+    /// Set when the lock can't start even though macOS reports us as trusted —
+    /// the grant only applies to a freshly launched process.
+    var needsRestart = false
     var sessionStartedAt: Date?
     var elapsedSeconds: Int = 0
     var hasCompletedOnboarding: Bool
@@ -49,6 +53,7 @@ final class AppState {
             self?.hasCompletedOnboarding = UserDefaults.standard.bool(forKey: Self.onboardingKey)
             self?.refreshTrust()
             self?.syncOverlay()
+            self?.applyDockIconPreference()
         }
     }
 
@@ -111,6 +116,19 @@ final class AppState {
         AccessibilityManager.openSystemSettings()
     }
 
+    /// Relaunch so a fresh process picks up the Accessibility grant.
+    func restartApp() {
+        if isLocked { unlock() }
+        AppRelauncher.relaunch()
+    }
+
+    /// Menu-bar-only by default; a Dock icon is opt-in for discoverability.
+    /// Skipped while onboarding is on screen so its window keeps focus.
+    func applyDockIconPreference() {
+        guard hasCompletedOnboarding else { return }
+        NSApp.setActivationPolicy(settings.showDockIcon ? .regular : .accessory)
+    }
+
     @discardableResult
     func lock(mode: LockMode = .cleaning) -> Bool {
         refreshTrust()
@@ -124,7 +142,8 @@ final class AppState {
             || (mode == .cleaning && settings.lockTrackpadWhileCleaning)
         KeyboardBlocker.shared.blocksPointer = pointerBlocked
         guard KeyboardBlocker.shared.start() else {
-            lockError = "Couldn’t start keyboard lock. Quit and reopen the app, then try again."
+            lockError = "Accessibility access hasn’t taken effect yet."
+            needsRestart = true
             return false
         }
 

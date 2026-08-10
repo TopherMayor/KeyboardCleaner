@@ -70,7 +70,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self?.presentOnboarding()
             }
         } else {
-            NSApp.setActivationPolicy(.accessory)
+            NSApp.setActivationPolicy(dockIconEnabled ? .regular : .accessory)
+        }
+    }
+
+    private var dockIconEnabled: Bool {
+        UserDefaults.standard.bool(forKey: "kc.showDockIcon")
+    }
+
+    /// Onboarding is done — drop to the user's preferred policy and point at
+    /// the menu bar, which is otherwise easy to miss.
+    private func finishOnboarding() {
+        NSApp.setActivationPolicy(dockIconEnabled ? .regular : .accessory)
+        NotificationCenter.default.post(name: .keyboardCleanerPreferencesChanged, object: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            MenuBarCoachMark.show()
         }
     }
 
@@ -90,9 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let window = notification.object as? NSWindow,
               window == onboardingWindow else { return }
         onboardingWindow = nil
-        // Keep menu bar mode even if onboarding was dismissed via the close button
-        NSApp.setActivationPolicy(.accessory)
-        NotificationCenter.default.post(name: .keyboardCleanerPreferencesChanged, object: nil)
+        // Same treatment when onboarding is dismissed via the close button.
+        finishOnboarding()
     }
 
     private func presentOnboarding() {
@@ -104,11 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let root = OnboardingView { [weak self] in
             UserDefaults.standard.set(true, forKey: AppState.onboardingKey)
-            NotificationCenter.default.post(name: .keyboardCleanerPreferencesChanged, object: nil)
             self?.onboardingWindow?.delegate = nil
             self?.onboardingWindow?.close()
             self?.onboardingWindow = nil
-            NSApp.setActivationPolicy(.accessory)
+            self?.finishOnboarding()
         }
 
         let hosting = NSHostingController(rootView: root)

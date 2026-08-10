@@ -133,7 +133,7 @@ struct MenuBarPanel: View {
                 .font(Typo.heading)
                 .foregroundStyle(Palette.ink)
 
-            Text("macOS only lets trusted apps block keyboard input. Grant access, then quit and reopen KeyboardCleaner.")
+            Text("macOS only lets trusted apps block keyboard input. Grant access to get started.")
                 .font(Typo.body)
                 .foregroundStyle(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,10 +153,26 @@ struct MenuBarPanel: View {
                     Label("Open System Settings", systemImage: "gearshape")
                 }
                 .buttonStyle(QuietButtonStyle())
+            }
 
-                Button("Check again") { state.refreshTrust() }
-                    .buttonStyle(LinkButtonStyle())
-                    .padding(.top, 2)
+            Divider().overlay(Palette.separator)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Already allowed it?")
+                    .font(Typo.bodyMedium)
+                    .foregroundStyle(Palette.ink)
+
+                Text("macOS only applies the permission to a freshly launched app, so KeyboardCleaner needs to restart.")
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    state.restartApp()
+                } label: {
+                    Label("Restart KeyboardCleaner", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(QuietButtonStyle())
             }
         }
     }
@@ -185,11 +201,29 @@ struct MenuBarPanel: View {
                 text: pickerHintText
             )
 
-            if let error = state.lockError {
+            errorFooter
+        }
+    }
+
+    /// Errors are actionable: a failed start almost always means the
+    /// Accessibility grant needs a relaunch, so offer that inline.
+    @ViewBuilder
+    private var errorFooter: some View {
+        if let error = state.lockError {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(error)
                     .font(Typo.footnote)
                     .foregroundStyle(Palette.danger)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if state.needsRestart {
+                    Button {
+                        state.restartApp()
+                    } label: {
+                        Label("Restart KeyboardCleaner", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
             }
         }
     }
@@ -317,12 +351,7 @@ struct MenuBarPanel: View {
 
             lockedHint
 
-            if let error = state.lockError {
-                Text(error)
-                    .font(Typo.footnote)
-                    .foregroundStyle(Palette.danger)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            errorFooter
         }
     }
 

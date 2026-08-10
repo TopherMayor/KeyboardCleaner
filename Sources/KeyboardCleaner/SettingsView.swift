@@ -90,6 +90,17 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            Divider().overlay(Palette.separator)
+
+            SettingToggle(
+                title: "Show Dock icon",
+                subtitle: "Easier to find than the menu bar icon alone",
+                isOn: Binding(
+                    get: { settings.showDockIcon },
+                    set: { settings.showDockIcon = $0 }
+                )
+            )
         }
     }
 

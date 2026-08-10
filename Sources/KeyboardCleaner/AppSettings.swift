@@ -23,6 +23,7 @@ final class AppSettings {
         static let bossShift = "kc.boss.shift"
         static let bossCommand = "kc.boss.command"
         static let bossStyle = "kc.boss.style"
+        static let showDockIcon = "kc.showDockIcon"
     }
 
     private var isApplyingLaunchPreference = false
@@ -83,6 +84,15 @@ final class AppSettings {
         didSet { persistBossShortcut() }
     }
 
+    /// Show a Dock icon as well as the menu bar item. Off by default — the
+    /// menu bar icon can be hard to spot, so this is the escape hatch.
+    var showDockIcon: Bool {
+        didSet {
+            UserDefaults.standard.set(showDockIcon, forKey: Keys.showDockIcon)
+            NotificationCenter.default.post(name: .keyboardCleanerPreferencesChanged, object: nil)
+        }
+    }
+
     /// How the boss screen looks: plain black, or a decoy screensaver.
     var bossScreenStyle: BossStyle {
         didSet {
@@ -128,6 +138,7 @@ final class AppSettings {
             bossKeyShortcut = .bossDefault
         }
         bossScreenStyle = BossStyle(rawValue: defaults.string(forKey: Keys.bossStyle) ?? "") ?? .blur
+        showDockIcon = defaults.object(forKey: Keys.showDockIcon) as? Bool ?? false
         isApplyingLaunchPreference = false
 
         defaults.set(systemLogin, forKey: Keys.launchAtLogin)
