@@ -387,24 +387,53 @@ struct MenuBarPanel: View {
     // MARK: - Footer
 
     private var footer: some View {
-        HStack {
-            Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) {
-                    route = .settings
+        VStack(spacing: 6) {
+            HStack(spacing: 12) {
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) {
+                        route = .settings
+                    }
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.titleAndIcon)
                 }
-            } label: {
-                Label("Settings", systemImage: "gearshape")
-                    .labelStyle(.titleAndIcon)
-            }
-            .buttonStyle(LinkButtonStyle())
+                .buttonStyle(LinkButtonStyle())
 
-            Spacer()
+                appearanceToggle
 
-            Button("Quit") {
-                if state.isLocked { state.unlock() }
-                NSApp.terminate(nil)
+                Spacer()
+
+                Button("Quit") {
+                    if state.isLocked { state.unlock() }
+                    NSApp.terminate(nil)
+                }
+                .buttonStyle(LinkButtonStyle(destructive: true))
             }
-            .buttonStyle(LinkButtonStyle(destructive: true))
+
+            if let error = state.appearanceError {
+                Text(error)
+                    .font(Typo.footnote)
+                    .foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+    }
+
+    /// Flips macOS between light and dark without leaving the panel.
+    private var appearanceToggle: some View {
+        Button {
+            state.toggleSystemAppearance()
+        } label: {
+            Label(
+                state.systemIsDark ? "Light" : "Dark",
+                systemImage: state.systemIsDark ? "sun.max.fill" : "moon.fill"
+            )
+            .labelStyle(.titleAndIcon)
+            .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(LinkButtonStyle())
+        .help("Switch macOS between light and dark appearance")
+        .accessibilityLabel(state.systemIsDark ? "Switch to light appearance" : "Switch to dark appearance")
     }
 }

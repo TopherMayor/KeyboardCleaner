@@ -27,6 +27,7 @@ SOURCES=(
   "$ROOT/Sources/KeyboardCleaner/LockMode.swift"
   "$ROOT/Sources/KeyboardCleaner/LockOverlay.swift"
   "$ROOT/Sources/KeyboardCleaner/PanicScreen.swift"
+  "$ROOT/Sources/KeyboardCleaner/SystemAppearance.swift"
   "$ROOT/Sources/KeyboardCleaner/MenuBarCoachMark.swift"
   "$ROOT/Sources/KeyboardCleaner/MenuBarPanel.swift"
   "$ROOT/Sources/KeyboardCleaner/SettingsView.swift"

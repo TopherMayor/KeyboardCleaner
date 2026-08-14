@@ -16,6 +16,10 @@ final class AppState {
     /// Set when the lock can't start even though macOS reports us as trusted —
     /// the grant only applies to a freshly launched process.
     var needsRestart = false
+
+    /// Mirrors the system appearance so the toggle shows the right icon.
+    var systemIsDark = SystemAppearance.isDark
+    var appearanceError: String?
     var sessionStartedAt: Date?
     var elapsedSeconds: Int = 0
     var hasCompletedOnboarding: Bool
@@ -54,6 +58,24 @@ final class AppState {
             self?.refreshTrust()
             self?.syncOverlay()
             self?.applyDockIconPreference()
+        }
+
+        // Keep the appearance toggle in sync however the theme was changed.
+        DistributedNotificationCenter.default.addObserver(
+            forName: SystemAppearance.changedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.systemIsDark = SystemAppearance.isDark
+        }
+    }
+
+    /// Flip macOS between light and dark.
+    func toggleSystemAppearance() {
+        appearanceError = SystemAppearance.toggle()
+        // The distributed notification can lag slightly; read it back directly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.systemIsDark = SystemAppearance.isDark
         }
     }
 

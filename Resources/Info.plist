@@ -21,9 +21,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5.0</string>
+	<string>1.6.0</string>
 	<key>CFBundleVersion</key>
-	<string>10</string>
+	<string>11</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -32,6 +32,8 @@
 	<true/>
 	<key>NSAccessibilityUsageDescription</key>
 	<string>KeyboardCleaner needs Accessibility access to block key presses while you clean your keyboard.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>KeyboardCleaner uses System Events to switch macOS between light and dark appearance.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

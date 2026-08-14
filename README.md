@@ -285,6 +285,17 @@ KeyboardCleaner is in the background, and needs no special permission.
 </details>
 
 <details>
+<summary><b>Can I switch macOS between light and dark from the menu bar?</b></summary>
+
+<br />
+
+Yes — the panel footer has a **Dark / Light** button that flips the system appearance
+in one click. macOS asks once for permission to control System Events, since that's
+the only supported way to change the theme.
+
+</details>
+
+<details>
 <summary><b>Is it safe? Why does it need Accessibility permission?</b></summary>
 
 <br />
