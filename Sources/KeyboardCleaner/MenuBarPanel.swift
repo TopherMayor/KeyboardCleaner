@@ -6,6 +6,36 @@ struct MenuBarPanel: View {
     @Bindable var state: AppState
     @State private var route: PanelRoute = .home
     @State private var selectedMode: LockMode = .cleaning
+    @Environment(\.dismiss) private var dismiss
+    @State private var panelWindow = PanelWindowReference()
+
+    private final class PanelWindowReference {
+        weak var window: NSWindow?
+    }
+
+    private struct PanelWindowReader: NSViewRepresentable {
+        let reference: PanelWindowReference
+
+        final class Reader: NSView {
+            weak var reference: PanelWindowReference?
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                reference?.window = window
+            }
+        }
+
+        func makeNSView(context: Context) -> Reader {
+            let reader = Reader()
+            reader.reference = reference
+            return reader
+        }
+
+        func updateNSView(_ reader: Reader, context: Context) {
+            reader.reference = reference
+            reference.window = reader.window
+        }
+    }
 
     private enum PanelRoute: Equatable {
         case home
@@ -33,6 +63,7 @@ struct MenuBarPanel: View {
                 ))
             }
         }
+        .background(PanelWindowReader(reference: panelWindow))
         .animation(.spring(response: 0.35, dampingFraction: 0.88), value: route)
         .onAppear {
             state.refreshTrust()
@@ -188,8 +219,16 @@ struct MenuBarPanel: View {
             }
 
             Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                    _ = state.lock(mode: selectedMode)
+                let window = panelWindow.window
+                let didLock = withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    state.lock(mode: selectedMode)
+                }
+                // Keep errors visible, but never leave the controls over a video.
+                if didLock && selectedMode != .cleaning {
+                    dismiss()
+                    if window?.isVisible == true {
+                        window?.orderOut(nil)
+                    }
                 }
             } label: {
                 Label("Start \(selectedMode.shortTitle)", systemImage: "lock.fill")
